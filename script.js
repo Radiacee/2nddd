@@ -53,6 +53,7 @@ let mysteryState = {
     achievements: [],
     lastDiscoveryTime: 0,
     lastPhotoReveal: 0, // Add cooldown for photo reveals
+    isRevealing: false, // Flag to prevent overlapping reveals
     gameTimer: {
         totalTime: 60, // 1 minute in seconds
         remainingTime: 60,
@@ -630,13 +631,13 @@ function createSecretTriggers() {
         
         trigger.addEventListener('click', () => {
             if (Date.now() - lastTriggered > 1000) { // Cooldown for clicks
-                if (Math.random() < 0.4) { // Reduced from 0.6 to 0.4
+                if (Math.random() < 0.4 && !mysteryState.isRevealing) { // Added revealing check
                     const photoIndex = Math.floor(Math.random() * photos.length);
                     if (!mysteryState.discoveredPhotos.includes(photoIndex)) {
                         revealPhoto(photoIndex, trigger);
                         lastTriggered = Date.now();
                     }
-                } else {
+                } else if (!mysteryState.isRevealing) { // Only show secret message if not revealing
                     showSecretMessage(trigger);
                     lastTriggered = Date.now();
                 }
@@ -704,35 +705,37 @@ function setupMouseTracking() {
             unlockAchievement('explorer');
         }
         
-        // Much lower chance for surprise discovery on empty clicks (reduced from 0.1 to 0.03)
-        if (Math.random() < 0.03) {
+        // Lower chance for surprise discovery on empty clicks, but no delay conflicts
+        if (Math.random() < 0.03 && !mysteryState.isRevealing) {
             const photoIndex = Math.floor(Math.random() * photos.length);
             if (!mysteryState.discoveredPhotos.includes(photoIndex)) {
-                // Add delay to prevent multiple photos showing at once
+                // Show secret message first, then reveal photo
+                showRandomSecretMessage({ x: e.clientX, y: e.clientY });
                 setTimeout(() => {
-                    showRandomSecretMessage({ x: e.clientX, y: e.clientY });
-                    setTimeout(() => {
+                    if (!mysteryState.isRevealing) { // Double check before revealing
                         revealPhoto(photoIndex, { getBoundingClientRect: () => ({ 
                             left: e.clientX, top: e.clientY, width: 0, height: 0 
                         })});
-                    }, 1500); // Increased delay
-                }, 800);
+                    }
+                }, 1000); // Reduced delay and added safety check
             }
         }
     });
     
     // Enhanced double-click discovery (reduced chance)
     canvas.addEventListener('dblclick', (e) => {
-        if (Math.random() < 0.15) { // Reduced from 0.3 to 0.15
+        if (Math.random() < 0.15 && !mysteryState.isRevealing) { // Added revealing check
             const undiscovered = photos.map((_, i) => i).filter(i => !mysteryState.discoveredPhotos.includes(i));
             if (undiscovered.length > 0) {
                 const photoIndex = undiscovered[Math.floor(Math.random() * undiscovered.length)];
-                // Add delay to prevent conflicts with single clicks
+                // Reduced delay and added safety check
                 setTimeout(() => {
-                    revealPhoto(photoIndex, { getBoundingClientRect: () => ({ 
-                        left: e.clientX, top: e.clientY, width: 0, height: 0 
-                    })});
-                }, 300);
+                    if (!mysteryState.isRevealing) { // Double check before revealing
+                        revealPhoto(photoIndex, { getBoundingClientRect: () => ({ 
+                            left: e.clientX, top: e.clientY, width: 0, height: 0 
+                        })});
+                    }
+                }, 200); // Much shorter delay
             }
         }
     });
@@ -751,9 +754,16 @@ function setupMouseTracking() {
 function revealPhoto(photoIndex, triggerElement) {
     // Add cooldown to prevent multiple photos showing rapidly
     const now = Date.now();
-    if (now - mysteryState.lastPhotoReveal < 1500) { // 1.5 second cooldown
+    if (now - mysteryState.lastPhotoReveal < 2000) { // Increased to 2 second cooldown
         return;
     }
+    
+    // Additional check to prevent overlapping reveals
+    if (mysteryState.isRevealing) {
+        return;
+    }
+    
+    mysteryState.isRevealing = true; // Set revealing flag
     
     if (mysteryState.discoveredPhotos.includes(photoIndex)) {
         // Already discovered, show a different photo
@@ -762,6 +772,7 @@ function revealPhoto(photoIndex, triggerElement) {
             photoIndex = undiscovered[Math.floor(Math.random() * undiscovered.length)];
         } else {
             // All photos discovered, just show this one again
+            mysteryState.isRevealing = false; // Reset flag
             showPhotoViewer(photoIndex);
             return;
         }
@@ -789,6 +800,11 @@ function revealPhoto(photoIndex, triggerElement) {
         triggerElement.style.opacity = '0';
         triggerElement.style.pointerEvents = 'none';
     }
+    
+    // Reset revealing flag after a delay
+    setTimeout(() => {
+        mysteryState.isRevealing = false;
+    }, 1000);
 }
 
 // Show photo viewer
@@ -797,13 +813,26 @@ function showPhotoViewer(photoIndex) {
     const img = document.getElementById('revealed-photo');
     const message = document.getElementById('photo-message');
     
-    const imagePath = `assets/${photos[photoIndex]}`;
+    // Ensure we're not showing a previous image
+    if (viewer.classList.contains('show')) {
+        // If viewer is already showing, hide it first
+        viewer.classList.remove('show');
+        setTimeout(() => {
+            displayPhoto();
+        }, 300);
+    } else {
+        displayPhoto();
+    }
     
-    img.src = imagePath;
-    message.textContent = getRandomMessage();
-    
-    viewer.classList.remove('hidden');
-    setTimeout(() => viewer.classList.add('show'), 50);
+    function displayPhoto() {
+        const imagePath = `assets/${photos[photoIndex]}`;
+        
+        img.src = imagePath;
+        message.textContent = getRandomMessage();
+        
+        viewer.classList.remove('hidden');
+        setTimeout(() => viewer.classList.add('show'), 50);
+    }
 }
 
 // Generic message display function

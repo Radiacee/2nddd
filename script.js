@@ -52,11 +52,80 @@ let mysteryState = {
     discoveryStreak: 0,
     achievements: [],
     lastDiscoveryTime: 0,
+    lastPhotoReveal: 0, // Add cooldown for photo reveals
+    gameTimer: {
+        totalTime: 60, // 1 minute in seconds
+        remainingTime: 60,
+        timerInterval: null,
+        isActive: false,
+        gameEnded: false
+    },
     hintSystem: {
         lastHint: 0,
         hintQueue: []
     }
 };
+
+// Save progress to localStorage
+function saveProgress() {
+    const progressData = {
+        discoveredPhotos: mysteryState.discoveredPhotos,
+        achievements: mysteryState.achievements,
+        secretsRevealed: mysteryState.secretsRevealed,
+        discoveryStreak: mysteryState.discoveryStreak,
+        lastDiscoveryTime: mysteryState.lastDiscoveryTime
+    };
+    localStorage.setItem('loveMemoriesProgress', JSON.stringify(progressData));
+}
+
+// Load progress from localStorage
+function loadProgress() {
+    const saved = localStorage.getItem('loveMemoriesProgress');
+    if (saved) {
+        try {
+            const progressData = JSON.parse(saved);
+            mysteryState.discoveredPhotos = progressData.discoveredPhotos || [];
+            mysteryState.achievements = progressData.achievements || [];
+            mysteryState.secretsRevealed = progressData.secretsRevealed || [];
+            mysteryState.discoveryStreak = progressData.discoveryStreak || 0;
+            mysteryState.lastDiscoveryTime = progressData.lastDiscoveryTime || 0;
+            
+            // If all photos are discovered, disable timer
+            if (mysteryState.discoveredPhotos.length === photos.length) {
+                mysteryState.gameTimer.gameEnded = true;
+                mysteryState.gameTimer.isActive = false;
+                document.getElementById('game-timer').style.display = 'none';
+            } else if (mysteryState.discoveredPhotos.length > 0) {
+                // If some photos are discovered but not all, start the timer
+                startGameTimer();
+            }
+            
+            // Update the counter and hearts immediately after loading
+            updateCounter();
+            
+            // Hide already discovered mystery elements
+            setTimeout(() => {
+                hidePreviouslyDiscoveredElements();
+            }, 1000);
+            
+            return true;
+        } catch (e) {
+            console.log('Error loading progress, starting fresh');
+            return false;
+        }
+    }
+    return false;
+}
+
+// Hide mystery elements for already discovered photos
+function hidePreviouslyDiscoveredElements() {
+    mysteryState.mysteryElements.forEach(element => {
+        if (element.dataset.photo && mysteryState.discoveredPhotos.includes(parseInt(element.dataset.photo))) {
+            element.style.opacity = '0';
+            element.style.pointerEvents = 'none';
+        }
+    });
+}
 
 // Enhanced discovery hints
 const discoveryHints = [
@@ -90,14 +159,115 @@ let rapidDiscoveries = [];
 
 // Initialize the mysterious experience
 document.addEventListener('DOMContentLoaded', function() {
+    initializeCounter();
+    
+    // Load saved progress first
+    const hasProgress = loadProgress();
+    
+    // Don't start timer automatically - it will start when first photo is found
+    
     initializeMystery();
     startAmbientEffects();
     setupMouseTracking();
-    initializeCounter();
     initializeTreasureMap();
     startHintSystem();
     startAchievementTracking();
+    
+    // If progress was loaded, show a welcome back message
+    if (hasProgress && mysteryState.discoveredPhotos.length > 0) {
+        setTimeout(() => {
+            const bubble = document.getElementById('message-bubble');
+            bubble.textContent = `✨ Welcome back! You've already discovered ${mysteryState.discoveredPhotos.length} memories! ✨`;
+            bubble.classList.remove('hidden');
+            bubble.style.left = '50%';
+            bubble.style.top = '20%';
+            bubble.style.transform = 'translateX(-50%)';
+            
+            setTimeout(() => bubble.classList.add('show'), 100);
+            
+            setTimeout(() => {
+                bubble.classList.remove('show');
+                setTimeout(() => bubble.classList.add('hidden'), 500);
+            }, 3000);
+        }, 2000);
+    }
 });
+
+// Game Timer Functions
+function startGameTimer() {
+    if (!mysteryState.gameTimer.isActive) {
+        mysteryState.gameTimer.isActive = true;
+        mysteryState.gameTimer.timerInterval = setInterval(updateTimer, 1000);
+    }
+}
+
+function updateTimer() {
+    if (mysteryState.gameTimer.gameEnded) return;
+    
+    mysteryState.gameTimer.remainingTime--;
+    const timerDisplay = document.getElementById('timer-countdown');
+    
+    // Format time as MM:SS
+    const minutes = Math.floor(mysteryState.gameTimer.remainingTime / 60);
+    const seconds = mysteryState.gameTimer.remainingTime % 60;
+    const formattedTime = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+    
+    timerDisplay.textContent = formattedTime;
+    
+    // Add warning classes
+    timerDisplay.classList.remove('warning', 'critical');
+    if (mysteryState.gameTimer.remainingTime <= 30 && mysteryState.gameTimer.remainingTime > 10) {
+        timerDisplay.classList.add('warning');
+    } else if (mysteryState.gameTimer.remainingTime <= 10) {
+        timerDisplay.classList.add('critical');
+    }
+    
+    // Check if time is up
+    if (mysteryState.gameTimer.remainingTime <= 0) {
+        gameOver();
+    }
+}
+
+function gameOver() {
+    mysteryState.gameTimer.gameEnded = true;
+    mysteryState.gameTimer.isActive = false;
+    clearInterval(mysteryState.gameTimer.timerInterval);
+    
+    // Show game over screen
+    setTimeout(() => {
+        showGameOverScreen();
+    }, 500);
+}
+
+function showGameOverScreen() {
+    const gameOverScreen = document.getElementById('game-over-screen');
+    const finalCount = document.getElementById('final-count');
+    
+    finalCount.textContent = mysteryState.discoveredPhotos.length;
+    
+    gameOverScreen.classList.remove('hidden');
+    setTimeout(() => gameOverScreen.classList.add('show'), 100);
+}
+
+function retryGame() {
+    // Reset all progress
+    resetProgress();
+}
+
+function continueWithoutTimer() {
+    // Hide game over screen and continue without timer
+    const gameOverScreen = document.getElementById('game-over-screen');
+    const timerElement = document.getElementById('game-timer');
+    
+    gameOverScreen.classList.remove('show');
+    setTimeout(() => {
+        gameOverScreen.classList.add('hidden');
+        timerElement.style.display = 'none'; // Hide timer
+    }, 600);
+    
+    // Reset game ended flag but don't restart timer
+    mysteryState.gameTimer.gameEnded = false;
+}
 
 // Enhanced hint system
 function startHintSystem() {
@@ -152,6 +322,8 @@ function unlockAchievement(achievementId) {
     if (mysteryState.achievements.includes(achievementId)) return;
     
     mysteryState.achievements.push(achievementId);
+    saveProgress(); // Save progress when achievement is unlocked
+    
     const achievement = achievements.find(a => a.id === achievementId);
     
     if (achievement) {
@@ -386,6 +558,12 @@ function updateCounter() {
     // Check if all photos discovered
     if (count === photos.length) {
         unlockAchievement('completion');
+        // Stop timer on completion
+        if (mysteryState.gameTimer.isActive) {
+            mysteryState.gameTimer.gameEnded = true;
+            mysteryState.gameTimer.isActive = false;
+            clearInterval(mysteryState.gameTimer.timerInterval);
+        }
         setTimeout(() => showCompletionCard(), 2000);
     }
 }
@@ -440,18 +618,28 @@ function createSecretTriggers() {
         trigger.style.left = Math.random() * 95 + '%';
         trigger.style.top = Math.random() * 90 + '%';
         
+        // Add cooldown to prevent rapid triggering
+        let lastTriggered = 0;
+        
         trigger.addEventListener('mouseenter', () => {
-            if (Math.random() < 0.25) { // 25% chance
+            if (Date.now() - lastTriggered > 2000 && Math.random() < 0.15) { // Reduced chance and added cooldown
                 showRandomSecretMessage(trigger);
+                lastTriggered = Date.now();
             }
         });
         
         trigger.addEventListener('click', () => {
-            if (Math.random() < 0.6) { // 60% chance on click for photo
-                const photoIndex = Math.floor(Math.random() * photos.length);
-                revealPhoto(photoIndex, trigger);
-            } else {
-                showSecretMessage(trigger);
+            if (Date.now() - lastTriggered > 1000) { // Cooldown for clicks
+                if (Math.random() < 0.4) { // Reduced from 0.6 to 0.4
+                    const photoIndex = Math.floor(Math.random() * photos.length);
+                    if (!mysteryState.discoveredPhotos.includes(photoIndex)) {
+                        revealPhoto(photoIndex, trigger);
+                        lastTriggered = Date.now();
+                    }
+                } else {
+                    showSecretMessage(trigger);
+                    lastTriggered = Date.now();
+                }
             }
         });
         
@@ -516,31 +704,35 @@ function setupMouseTracking() {
             unlockAchievement('explorer');
         }
         
-        // Random chance for surprise discovery on empty clicks
-        if (Math.random() < 0.1) {
+        // Much lower chance for surprise discovery on empty clicks (reduced from 0.1 to 0.03)
+        if (Math.random() < 0.03) {
             const photoIndex = Math.floor(Math.random() * photos.length);
             if (!mysteryState.discoveredPhotos.includes(photoIndex)) {
+                // Add delay to prevent multiple photos showing at once
                 setTimeout(() => {
                     showRandomSecretMessage({ x: e.clientX, y: e.clientY });
                     setTimeout(() => {
                         revealPhoto(photoIndex, { getBoundingClientRect: () => ({ 
                             left: e.clientX, top: e.clientY, width: 0, height: 0 
                         })});
-                    }, 1000);
-                }, 500);
+                    }, 1500); // Increased delay
+                }, 800);
             }
         }
     });
     
-    // Enhanced double-click discovery
+    // Enhanced double-click discovery (reduced chance)
     canvas.addEventListener('dblclick', (e) => {
-        if (Math.random() < 0.3) {
+        if (Math.random() < 0.15) { // Reduced from 0.3 to 0.15
             const undiscovered = photos.map((_, i) => i).filter(i => !mysteryState.discoveredPhotos.includes(i));
             if (undiscovered.length > 0) {
                 const photoIndex = undiscovered[Math.floor(Math.random() * undiscovered.length)];
-                revealPhoto(photoIndex, { getBoundingClientRect: () => ({ 
-                    left: e.clientX, top: e.clientY, width: 0, height: 0 
-                })});
+                // Add delay to prevent conflicts with single clicks
+                setTimeout(() => {
+                    revealPhoto(photoIndex, { getBoundingClientRect: () => ({ 
+                        left: e.clientX, top: e.clientY, width: 0, height: 0 
+                    })});
+                }, 300);
             }
         }
     });
@@ -557,6 +749,12 @@ function setupMouseTracking() {
 
 // Reveal a photo with mysterious effect
 function revealPhoto(photoIndex, triggerElement) {
+    // Add cooldown to prevent multiple photos showing rapidly
+    const now = Date.now();
+    if (now - mysteryState.lastPhotoReveal < 1500) { // 1.5 second cooldown
+        return;
+    }
+    
     if (mysteryState.discoveredPhotos.includes(photoIndex)) {
         // Already discovered, show a different photo
         const undiscovered = photos.map((_, i) => i).filter(i => !mysteryState.discoveredPhotos.includes(i));
@@ -569,8 +767,17 @@ function revealPhoto(photoIndex, triggerElement) {
         }
     }
     
+    mysteryState.lastPhotoReveal = now; // Set cooldown
+    
+    // Start timer when first photo is discovered
+    if (mysteryState.discoveredPhotos.length === 0 && !mysteryState.gameTimer.isActive) {
+        startGameTimer();
+        showMessage('⏰ Timer started! You have 1 minute to find all photos!', 'timer-start');
+    }
+    
     mysteryState.discoveredPhotos.push(photoIndex);
     updateCounter();
+    saveProgress(); // Save progress when a photo is discovered
     
     showPhotoViewer(photoIndex);
     
@@ -590,11 +797,43 @@ function showPhotoViewer(photoIndex) {
     const img = document.getElementById('revealed-photo');
     const message = document.getElementById('photo-message');
     
-    img.src = `assets/${photos[photoIndex]}`;
+    const imagePath = `assets/${photos[photoIndex]}`;
+    
+    img.src = imagePath;
     message.textContent = getRandomMessage();
     
     viewer.classList.remove('hidden');
     setTimeout(() => viewer.classList.add('show'), 50);
+}
+
+// Generic message display function
+function showMessage(text, type = 'default') {
+    const bubble = document.getElementById('message-bubble');
+    
+    bubble.textContent = text;
+    bubble.classList.remove('hidden');
+    
+    // Add specific type class if provided
+    bubble.className = 'message-bubble';
+    if (type !== 'default') {
+        bubble.classList.add(type);
+    }
+    
+    // Center the bubble on screen
+    bubble.style.left = '50%';
+    bubble.style.top = '20%';
+    bubble.style.transform = 'translateX(-50%)';
+    
+    setTimeout(() => bubble.classList.add('show'), 50);
+    
+    // Hide after 3 seconds
+    setTimeout(() => {
+        bubble.classList.remove('show');
+        setTimeout(() => {
+            bubble.classList.add('hidden');
+            bubble.className = 'message-bubble'; // Reset classes
+        }, 500);
+    }, 3000);
 }
 
 // Show random secret message
@@ -628,6 +867,7 @@ function showRandomSecretMessage(position) {
     }, Math.random() * 3000 + 2000);
     
     mysteryState.secretsRevealed.push(message);
+    saveProgress(); // Save progress when secret message is revealed
 }
 
 // Show secret message for clicked mystery element
@@ -940,14 +1180,18 @@ document.addEventListener('click', (e) => {
     }
 });
 
-// ESC key to close photo viewer
+// Add keyboard shortcut to reset (Ctrl+Shift+R)
 document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
         hidePhoto();
     }
+    // Secret reset combination: Ctrl+Shift+R
+    if (e.ctrlKey && e.shiftKey && e.key === 'R') {
+        if (confirm('Are you sure you want to reset all progress? This cannot be undone.')) {
+            resetProgress();
+        }
+    }
 });
-
-// Love Letters functionality
 function showLoveLetters() {
     const loveLetters = document.getElementById('love-letters');
     loveLetters.style.display = 'block';
@@ -1091,4 +1335,75 @@ function hideLoveLetters() {
 
 function hideMemoryTimeline() {
     closeTimeline();
+}
+
+// Reset progress function (if needed for testing or user wants to restart)
+function resetProgress() {
+    localStorage.removeItem('loveMemoriesProgress');
+    
+    // Reset timer state
+    if (mysteryState.gameTimer.timerInterval) {
+        clearInterval(mysteryState.gameTimer.timerInterval);
+    }
+    mysteryState.gameTimer.remainingTime = mysteryState.gameTimer.totalTime;
+    mysteryState.gameTimer.isActive = false;
+    mysteryState.gameTimer.gameEnded = false;
+    
+    location.reload(); // Reload page to restart fresh
+}
+
+// Add keyboard shortcut to reset (Ctrl+Shift+R)
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+        hidePhoto();
+    }
+    // Secret reset combination: Ctrl+Shift+R
+    if (e.ctrlKey && e.shiftKey && e.key === 'R') {
+        if (confirm('Are you sure you want to reset all progress? This cannot be undone.')) {
+            resetProgress();
+        }
+    }
+});
+
+// Debug function - can be called from browser console
+window.debugReset = function() {
+    console.log('Resetting all progress and localStorage...');
+    resetProgress();
+};
+
+// Debug function to check current state
+window.debugState = function() {
+    console.log('Current mystery state:', mysteryState);
+    console.log('LocalStorage data:', localStorage.getItem('loveMemoriesProgress'));
+    console.log('Photos array length:', photos.length);
+    console.log('Discovered photos:', mysteryState.discoveredPhotos);
+};
+
+// Debug function to test photo loading
+window.testPhoto = function(index = 0) {
+    console.log('Testing photo at index:', index);
+    console.log('Photo filename:', photos[index]);
+    console.log('Full path:', `assets/${photos[index]}`);
+    revealPhoto(index, null);
+};
+
+// Start over game function - resets everything and starts fresh
+function startOverGame() {
+    // Show confirmation dialog
+    if (confirm('Are you sure you want to start over? This will reset all your progress and start a new adventure!')) {
+        // Reset all progress
+        resetProgress();
+        
+        // Hide completion screen
+        document.getElementById('completion-screen').style.display = 'none';
+        
+        // Show the main interface
+        document.getElementById('photo-canvas').style.display = 'block';
+        document.getElementById('hint-message').style.display = 'block';
+        
+        // Timer will start when first photo is discovered
+        
+        // Show a welcome back message
+        showMessage(' Welcome back! Your new mysterious adventure begins now...', 'magic');
+    }
 }

@@ -13,6 +13,16 @@
         <div class="header">
             <h1 class="love-title">✨ Happy 2nd Monthsary ✨</h1>
             <p class="subtitle">Move your cursor around... secrets are hidden everywhere...</p>
+            
+            <!-- Game Timer -->
+            <div class="game-timer" id="game-timer">
+                <div class="timer-icon">⏱️</div>
+                <div class="timer-display">
+                    <span class="timer-text">Time Remaining: </span>
+                    <span class="timer-countdown" id="timer-countdown">1:00</span>
+                </div>
+            </div>
+            
             <div class="discovery-counter">
                 <span class="counter-text">Memories Discovered: </span>
                 <span class="counter-number" id="counter-number">0</span>
@@ -122,8 +132,28 @@
                     </p>
                     <p class="love-signature">With all my love,<br>❤️ Dave ❤️</p>
                 </div>
+                <div class="completion-actions">
+                    <button class="start-over-btn" onclick="startOverGame()">🔄 Start Over Again</button>
+                </div>
                 <div class="completion-photos" id="completion-photos">
                     <!-- All discovered photos will appear here as thumbnails -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Game Over / Failure Screen -->
+        <div class="game-over-screen hidden" id="game-over-screen">
+            <div class="game-over-content">
+                <div class="game-over-icon">😔</div>
+                <h2 class="game-over-title">Time's Up!</h2>
+                <div class="game-over-message">
+                    <p>You discovered <span id="final-count">0</span> out of 21 memories before time ran out.</p>
+                    <p class="encouragement-message">Don't worry! Our love is timeless, and these memories will wait for you. ✨</p>
+                    <p class="try-again-message">Ready to try again and find all our precious moments?</p>
+                </div>
+                <div class="game-over-actions">
+                    <button class="retry-btn" onclick="retryGame()">🔄 Try Again</button>
+                    <button class="continue-btn" onclick="continueWithoutTimer()">💕 Continue Without Timer</button>
                 </div>
             </div>
         </div>

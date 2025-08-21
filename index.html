@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Happy 2nd Monthsary</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <h1 class="love-title">✨ Happy 2nd Monthsary ✨</h1>
+            <p class="subtitle">Move your cursor around... secrets are hidden everywhere...</p>
+            <div class="discovery-counter">
+                <span class="counter-text">Memories Discovered: </span>
+                <span class="counter-number" id="counter-number">0</span>
+                <span class="counter-total"> / 21</span>
+                <div class="counter-hearts" id="counter-hearts"></div>
+            </div>
+        </div>
+
+        <!-- Mysterious Interactive Canvas -->
+        <div class="mystery-canvas" id="mystery-canvas">
+            <div class="hint-message" id="hint-message">
+                <p>💫 Whispers in the digital wind... hover to discover... 💫</p>
+            </div>
+
+            <!-- Dynamic Hint System -->
+            <div class="dynamic-hints" id="dynamic-hints">
+                <div class="hint-bubble hidden" id="hint-bubble"></div>
+            </div>
+
+            <!-- Discovery Streak Display -->
+            <div class="streak-display hidden" id="streak-display">
+                <div class="streak-icon">🔥</div>
+                <div class="streak-text">Discovery Streak: <span id="streak-count">0</span></div>
+            </div>
+
+            <!-- Achievement Notifications -->
+            <div class="achievement-notification hidden" id="achievement-notification">
+                <div class="achievement-icon"></div>
+                <div class="achievement-text"></div>
+            </div>
+        </div>
+
+        <!-- Hidden Photo Viewer -->
+        <div class="photo-viewer hidden" id="photo-viewer">
+            <div class="photo-container">
+                <img id="revealed-photo" src="" alt="A precious memory">
+                <div class="photo-message" id="photo-message"></div>
+                <button class="close-btn" onclick="hidePhoto()">✕</button>
+            </div>
+        </div>
+
+        <!-- Secret Message Display -->
+        <div class="secret-messages" id="secret-messages">
+            <div class="message-bubble hidden" id="message-bubble"></div>
+        </div>
+
+        <!-- Interactive Love Letter Collector -->
+        <div class="love-letters hidden" id="love-letters">
+            <div class="letters-header">
+                <h3>� Love Letters Unlocked �</h3>
+                <div class="letters-close" onclick="hideLoveLetters()">✕</div>
+            </div>
+            <div class="letters-content">
+                <div class="letters-grid" id="letters-grid">
+                    <!-- Letters will be populated by JavaScript -->
+                </div>
+                <div class="letters-info">
+                    <p>💕 Each photo discovery unlocks a beautiful memory! 💕</p>
+                    <div class="letters-progress">
+                        <span id="letters-unlocked">0</span> of <span id="letters-total">21</span> photos collected
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Memory Timeline Builder -->
+        <div class="memory-timeline hidden" id="memory-timeline">
+            <div class="timeline-header">
+                <h3>📖 Our Love Story Timeline 📖</h3>
+                <div class="timeline-close" onclick="hideMemoryTimeline()">✕</div>
+            </div>
+            <div class="timeline-content" id="timeline-content">
+                <div class="timeline-empty">
+                    <p>🌟 Discover photos to build our beautiful timeline! 🌟</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Power-up System -->
+        <!-- <div class="powerup-display" id="powerup-display">  
+            <div class="powerup-item" id="reveal-powerup" onclick="activateRevealPowerup()">
+                <div class="powerup-icon">🔍</div>
+                <div class="powerup-count" id="reveal-count">3</div>
+            </div>
+            <div class="powerup-item" id="letters-powerup" onclick="showLoveLetters()">
+                <div class="powerup-icon">💌</div>
+                <div class="powerup-badge" id="letters-badge">0</div>
+            </div>
+            <div class="powerup-item" id="timeline-powerup" onclick="showMemoryTimeline()">
+                <div class="powerup-icon">�</div>
+                <div class="powerup-badge" id="timeline-badge">0</div>
+            </div>
+        </div> -->
+
+        <!-- Completion Card -->
+        <div class="completion-card hidden" id="completion-card">
+            <div class="completion-content">
+                <div class="card-close" onclick="hideCompletionCard()">✕</div>
+                <div class="completion-icon">🎉</div>
+                <h2 class="completion-title">You Found Them All!</h2>
+                <div class="completion-message">
+                    <p>Congratulations! You've discovered all our precious memories hidden in this digital space.</p>
+                    <p class="special-message">
+                        Happy 2nd monthsary loveee, i know po na this is not much and i want to be with you sa special
+                        day natin. Thank you for being you and for all the love you give. I appreciate every moment with
+                        you mahal. I love youuu so muchhh!
+                    </p>
+                    <p class="love-signature">With all my love,<br>❤️ Dave ❤️</p>
+                </div>
+                <div class="completion-photos" id="completion-photos">
+                    <!-- All discovered photos will appear here as thumbnails -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Floating Hearts Animation -->
+        <div class="floating-hearts" id="floating-hearts"></div>
+
+        <!-- Background Particles -->
+        <div class="particles" id="particles"></div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+
+</html>
